@@ -38,3 +38,8 @@ export interface CreditResponse {
   takenCredit: number;
   completed: boolean;
 }
+
+export interface GraduationBusy {
+  errorCode: 'GRADUATION_QUERY_BUSY';
+  retryAfterMs: number;
+}
