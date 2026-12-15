@@ -42,7 +42,7 @@ async function ResultPage({ searchParams }: ResultPageProp) {
   const queryClient = new QueryClient();
 
   await Promise.all([
-    queryClient.prefetchQuery({ queryKey: [QUERY_KEY.CREDIT], queryFn: fetchCredits }),
+    queryClient.fetchQuery({ queryKey: [QUERY_KEY.CREDIT], queryFn: () => fetchCredits() }),
     ...(category
       ? [
           queryClient.prefetchQuery({
@@ -58,7 +58,7 @@ async function ResultPage({ searchParams }: ResultPageProp) {
       <div className="flex justify-center items-end">
         <ContentContainer className="max-md:max-w-[500px] md:w-[700px] p-4 py-6 md:p-8">
           <Suspense fallback={<UserInfoCardSkeleton />}>
-            <UserInfoCard />
+            <UserInfoCard category={category} />
           </Suspense>
         </ContentContainer>
         <ResultCategory />

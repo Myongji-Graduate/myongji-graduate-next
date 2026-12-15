@@ -1,8 +1,12 @@
 'use client';
 import { useEffect } from 'react';
 import Link from 'next/link';
+import { useQueryClient } from '@tanstack/react-query';
+import { isGraduationBusy } from '@/app/store/querys/result';
 
 export default function Error({ error, reset }: { error: Error; reset: () => void }) {
+  const queryClient = useQueryClient();
+
   useEffect(() => {
     console.error(error);
   }, [error]);
@@ -20,10 +24,14 @@ export default function Error({ error, reset }: { error: Error; reset: () => voi
     <div>
       <h2>Something went wrong!!!!!</h2>
       <button
-        onClick={
-          // 세그먼트를 재 렌더링 하여 복구를 시도합니다.
-          () => reset()
-        }
+        onClick={() => {
+          // 실패한 요청만 다시 시작한 뒤 오류 화면을 닫는다. 다른 영역의 대기 상태는 건드리지 않는다.
+          void queryClient.refetchQueries(
+            { predicate: ({ state }) => state.error === error && isGraduationBusy(state.data) },
+            { cancelRefetch: false },
+          );
+          reset();
+        }}
       >
         Try again
       </button>

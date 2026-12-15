@@ -5,14 +5,16 @@ import ResultCategoryDetailDialog from './result-category-detail-dialog';
 import { Suspense } from 'react';
 import { ResultCategoryKey } from '@/app/utils/key/result-category.key';
 import ResultCategoryDetailInfo from './result-category-detail-info';
+import { isGraduationBusy, useFetchCredits } from '@/app/store/querys/result';
 
 export default function ResultCategoryDetail({ category }: { category: ResultCategoryKey }) {
-  if (!category) return;
+  const { data: categories } = useFetchCredits();
+  if (!category || isGraduationBusy(categories)) return null;
 
   return (
     <ResultCategoryDetailDialog>
       <Suspense fallback={<ResultCategoryDetailContentSkeleton />}>
-        <ResultCategoryDetailInfo category={category} />
+        <ResultCategoryDetailInfo category={category} categories={categories} />
       </Suspense>
     </ResultCategoryDetailDialog>
   );
