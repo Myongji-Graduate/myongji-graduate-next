@@ -1,3 +1,5 @@
+import { Component, type PropsWithChildren } from 'react';
+import SubPageError from '@/app/(sub-page)/error';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import {
   dehydrate,
@@ -239,3 +241,64 @@ it('학점이 정상이면 만료된 상세는 탭 복귀 시 다시 조회한�
     focusManager.setFocused(undefined);
   }
 });
+
+class TestBoundary extends Component<PropsWithChildren, { error: Error | null }> {
+  state: { error: Error | null } = { error: null };
+
+  static getDerivedStateFromError(error: Error) {
+    return { error };
+  }
+
+  render() {
+    return this.state.error ? (
+      <SubPageError error={this.state.error} reset={() => this.setState({ error: null })} />
+    ) : (
+      this.props.children
+    );
+  }
+}
+
+it.each(['credits', 'detail'])(
+  '과부하 후 %s 수동 조회가 실패해도 오류 화면에서 한 번 더 요청할 수 있다',
+  async (target) => {
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const detail = { totalCredit: 12, takenCredit: 3, detailCategory: [] };
+    const failure = new Error('Internal Server Error');
+    const isCredits = target === 'credits';
+    const active = isCredits ? fetchCredits : fetchResultCategoryDetailInfo;
+    const other = isCredits ? fetchResultCategoryDetailInfo : fetchCredits;
+    if (isCredits) {
+      client.setQueryData([QUERY_KEY.CREDIT], busy);
+      jest.mocked(fetchCredits).mockRejectedValueOnce(failure).mockResolvedValueOnce(credits);
+    } else {
+      client.setQueryData([`${QUERY_KEY.CATEGORY}/COMMON_CULTURE`], busy);
+      jest.mocked(fetchResultCategoryDetailInfo).mockRejectedValueOnce(failure).mockResolvedValueOnce(detail);
+    }
+    try {
+      render(
+        <QueryClientProvider client={client}>
+          <TestBoundary>
+            {isCredits ? (
+              <UserInfoContent data={student} />
+            ) : (
+              <ResultCategoryDetailInfo category="COMMON_CULTURE" categories={credits} />
+            )}
+          </TestBoundary>
+        </QueryClientProvider>,
+      );
+      await advance(1_010);
+      fireEvent.click(retry());
+      await advance(20);
+      expect(active).toHaveBeenCalledTimes(1);
+      fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+      await advance(50);
+      expect(active).toHaveBeenCalledTimes(2);
+      expect(other).not.toHaveBeenCalled();
+      expect(screen.queryByRole('status')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+      expect(isCredits ? screen.getByText('9') : screen.getByRole('heading', { name: '공통교양' })).toBeInTheDocument();
+    } finally {
+      consoleError.mockRestore();
+    }
+  },
+);
