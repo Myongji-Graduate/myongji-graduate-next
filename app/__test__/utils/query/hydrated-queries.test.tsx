@@ -52,15 +52,15 @@ it('uses server credits and selected detail without fetching again on mount', as
     }),
     { wrapper },
   );
-  expect(result.current.credits.data[0].takenCredit).toBe(3);
-  expect(result.current.detail.data.takenCredit).toBe(3);
+  expect(result.current.credits.data).toMatchObject([{ takenCredit: 3 }]);
+  expect(result.current.detail.data).toMatchObject({ takenCredit: 3 });
   expect(fetchCredits).not.toHaveBeenCalled();
   expect(fetchResultCategoryDetailInfo).not.toHaveBeenCalled();
   await act(async () => {
     await client.invalidateQueries();
   });
-  await waitFor(() => expect(result.current.credits.data[0].takenCredit).toBe(6));
-  expect(result.current.detail.data.takenCredit).toBe(6);
+  await waitFor(() => expect(result.current.credits.data).toMatchObject([{ takenCredit: 6 }]));
+  expect(result.current.detail.data).toMatchObject({ takenCredit: 6 });
   expect(fetchCredits).toHaveBeenCalledTimes(1);
   expect(fetchResultCategoryDetailInfo).toHaveBeenCalledTimes(1);
   unmount();

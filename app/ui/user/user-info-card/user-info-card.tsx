@@ -1,20 +1,10 @@
-import { InitUserInfoResponse, UserInfoResponse } from '@/app/business/services/user/user.type';
-import InitUserAnnounce from './init-user-announce';
+import { isInitUser } from '@/app/business/services/user/user.validation';
 import { fetchUser } from '@/app/business/services/user/user.query';
+import type { ResultCategoryKey } from '@/app/utils/key/result-category.key';
+import InitUserAnnounce from './init-user-announce';
 import UserInfoContent from './user-info-content/user-info-content';
 
-async function UserInfoCard() {
+export default async function UserInfoCard({ category }: { category?: ResultCategoryKey }) {
   const data = await fetchUser();
-
-  function isInitUser(x: UserInfoResponse | InitUserInfoResponse): x is InitUserInfoResponse {
-    return typeof x.studentName === null;
-  }
-
-  function renderUserInfo(data: UserInfoResponse | InitUserInfoResponse) {
-    return isInitUser(data) ? <InitUserAnnounce /> : <UserInfoContent data={data} />;
-  }
-
-  return <>{renderUserInfo(data)}</>;
+  return isInitUser(data) ? <InitUserAnnounce /> : <UserInfoContent data={data} category={category} />;
 }
-
-export default UserInfoCard;

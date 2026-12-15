@@ -1,6 +1,6 @@
 'use client';
 import { cn } from '@/app/utils/shadcn/utils';
-import { CreditResponse, useFetchCredits } from '@/app/store/querys/result';
+import { CreditResponse, isGraduationBusy, useFetchCredits } from '@/app/store/querys/result';
 import { RESULT_CATEGORY, ResultCategoryKey } from '@/app/utils/key/result-category.key';
 import ResultCategoryCard from '@/app/ui/result/result-category-card/result-category-card';
 
@@ -43,5 +43,5 @@ export function ResultCategoryViewer({ categories, className }: ResultCategoryVi
 
 export default function ResultCategory() {
   const { data } = useFetchCredits();
-  return <ResultCategoryViewer categories={data} />;
+  return isGraduationBusy(data) ? null : <ResultCategoryViewer categories={data} />;
 }

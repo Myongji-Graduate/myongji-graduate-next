@@ -12,6 +12,7 @@ import {
 } from './user.validation';
 import { FormState } from '@/app/ui/view/molecule/form/form-root';
 import { instance } from '@/app/utils/api/instance';
+import { getGraduationResult } from '../graduation/graduation-query';
 import type { CreditResponse, ResultCategoryDetailResponse } from '../graduation/graduation.type';
 import { TAG } from '@/app/utils/http/tag';
 import { cookies } from 'next/headers';
@@ -60,23 +61,13 @@ async function fetchUserUncached(_accessToken: string | undefined): Promise<Init
 // Middleware also imports this module, but only the RSC runtime exposes React cache.
 const fetchUserForRender = typeof cache === 'function' ? cache(fetchUserUncached) : fetchUserUncached;
 
-export async function fetchCredits(): Promise<CreditResponse[]> {
-  return fetchCreditsForRender(cookies().get('accessToken')?.value);
+export async function fetchCredits() {
+  return getGraduationResult<CreditResponse[]>(`${API_PATH.graduations}/credits`);
 }
 
-async function fetchCreditsUncached(_accessToken: string | undefined): Promise<CreditResponse[]> {
-  const { data } = await instance.get<CreditResponse[]>(`${API_PATH.graduations}/credits`, { cache: 'no-store' });
-  return data;
-}
-
-const fetchCreditsForRender = typeof cache === 'function' ? cache(fetchCreditsUncached) : fetchCreditsUncached;
-
-export async function fetchResultCategoryDetailInfo(category: string): Promise<ResultCategoryDetailResponse> {
+export async function fetchResultCategoryDetailInfo(category: string) {
   const params = new URLSearchParams({ graduationCategory: category });
-  const { data } = await instance.get<ResultCategoryDetailResponse>(`${API_PATH.graduations}/detail?${params}`, {
-    cache: 'no-store',
-  });
-  return data;
+  return getGraduationResult<ResultCategoryDetailResponse>(`${API_PATH.graduations}/detail?${params}`);
 }
 
 export async function findUserToStudentNumber(prevState: FormState, formData: FormData): Promise<FormState> {

@@ -3,11 +3,11 @@ import {
   CreditResponse,
   ResultCategoryDetailLecturesResponse,
   ResultCategoryDetailResponse,
-  useFetchCredits,
+  isGraduationBusy,
   useFetchResultCategoryDetailInfo,
 } from '@/app/store/querys/result';
-import { ResultCategoryKey } from '../result-category-detail-content/result-category-detail-content.stories';
-import { RESULT_CATEGORY } from '@/app/utils/key/result-category.key';
+import { RESULT_CATEGORY, RESULT_CATEGORY_KO, ResultCategoryKey } from '@/app/utils/key/result-category.key';
+import GraduationBusyNotice from '../graduation-busy-notice';
 
 const CHAPEL_TOTAL_CREDIT = 2.0;
 const CHAPEL_TOTAL_COUNT = 4;
@@ -42,10 +42,10 @@ function addChapelToCommonCulture(
 
 interface ResultCategoryDetailInfoProp {
   category: ResultCategoryKey;
+  categories: CreditResponse[];
 }
 
 interface ResultCategoryDetailInfoViewerProps extends ResultCategoryDetailInfoProp {
-  categories: CreditResponse[];
   categoryInfo: ResultCategoryDetailResponse;
 }
 
@@ -70,9 +70,20 @@ export function ResultCategoryDetailInfoViewer({
   );
 }
 
-export default function ResultCategoryDetailInfo({ category }: ResultCategoryDetailInfoProp) {
-  const { data: categoryInfo } = useFetchResultCategoryDetailInfo(category);
-  const { data: categories } = useFetchCredits();
+export default function ResultCategoryDetailInfo({ category, categories }: ResultCategoryDetailInfoProp) {
+  const detail = useFetchResultCategoryDetailInfo(category);
 
-  return <ResultCategoryDetailInfoViewer category={category} categories={categories} categoryInfo={categoryInfo} />;
+  if (isGraduationBusy(detail.data)) {
+    return (
+      <GraduationBusyNotice
+        key={detail.dataUpdatedAt}
+        subject={RESULT_CATEGORY_KO[category] + ' 상세'}
+        retryAfterMs={detail.data.retryAfterMs}
+        isFetching={detail.isFetching}
+        onRetry={() => detail.refetch({ cancelRefetch: false })}
+      />
+    );
+  }
+
+  return <ResultCategoryDetailInfoViewer category={category} categories={categories} categoryInfo={detail.data} />;
 }
