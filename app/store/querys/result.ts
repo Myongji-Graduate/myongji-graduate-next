@@ -1,6 +1,6 @@
 import { fetchCredits, fetchResultCategoryDetailInfo } from '@/app/business/services/user/user.query';
 import { QUERY_KEY } from '@/app/utils/query/react-query-key';
-import { useSuspenseQuery } from '@tanstack/react-query';
+import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import type { GraduationBusy } from '@/app/business/services/graduation/graduation.type';
 
 export type {
@@ -20,10 +20,9 @@ function canRefetch(query: { state: { data: unknown } }) {
   return !isGraduationBusy(query.state.data);
 }
 
-function useGraduationQuery<T>(key: string, queryFn: () => Promise<T>) {
+function useGraduationQuery<T>(options: { queryKey: string[]; queryFn: () => Promise<T> }) {
   const query = useSuspenseQuery({
-    queryKey: [key],
-    queryFn,
+    ...options,
     staleTime: 60_000,
     retry: false,
     refetchOnMount: canRefetch,
@@ -36,7 +35,18 @@ function useGraduationQuery<T>(key: string, queryFn: () => Promise<T>) {
   return query;
 }
 
-export const useFetchCredits = () => useGraduationQuery(QUERY_KEY.CREDIT, () => fetchCredits());
+export const useFetchCredits = () =>
+  useGraduationQuery({ queryKey: [QUERY_KEY.CREDIT], queryFn: () => fetchCredits() });
 
-export const useFetchResultCategoryDetailInfo = (category: string) =>
-  useGraduationQuery(`${QUERY_KEY.CATEGORY}/${category}`, () => fetchResultCategoryDetailInfo(category));
+function detailOptions(category: string) {
+  return {
+    queryKey: [`${QUERY_KEY.CATEGORY}/${category}`],
+    queryFn: () => fetchResultCategoryDetailInfo(category),
+  };
+}
+
+export const useFetchResultCategoryDetailInfo = (category: string) => useGraduationQuery(detailOptions(category));
+
+// 이수학점이 지연되면 상세 캐시를 관찰하고, 학점 복구 후에만 직접 조회한다.
+export const usePendingCategoryDetail = (category: string) =>
+  useQuery({ ...detailOptions(category), enabled: false, retry: false });

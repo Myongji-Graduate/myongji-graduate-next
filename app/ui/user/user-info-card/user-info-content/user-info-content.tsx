@@ -2,7 +2,7 @@
 
 import type { UserInfoResponse } from '@/app/business/services/user/user.type';
 import type { ResultCategoryKey } from '@/app/utils/key/result-category.key';
-import { isGraduationBusy, useFetchCredits, useFetchResultCategoryDetailInfo } from '@/app/store/querys/result';
+import { isGraduationBusy, useFetchCredits, usePendingCategoryDetail } from '@/app/store/querys/result';
 import GraduationBusyNotice from '@/app/ui/result/graduation-busy-notice';
 import UserInfoContentViewer from './user-info-content-viewer';
 
@@ -13,7 +13,7 @@ interface UserInfoContentProp {
 
 function SelectedCategoryRetry({ category }: { category: ResultCategoryKey }) {
   const credits = useFetchCredits();
-  const detail = useFetchResultCategoryDetailInfo(category);
+  const detail = usePendingCategoryDetail(category);
   if (!isGraduationBusy(credits.data)) return null;
   const detailBusy = isGraduationBusy(detail.data) ? detail.data : null;
 

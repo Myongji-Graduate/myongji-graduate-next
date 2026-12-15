@@ -1,5 +1,12 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { dehydrate, focusManager, HydrationBoundary, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  dehydrate,
+  focusManager,
+  onlineManager,
+  HydrationBoundary,
+  QueryClient,
+  QueryClientProvider,
+} from '@tanstack/react-query';
 import { fetchCredits, fetchResultCategoryDetailInfo } from '@/app/business/services/user/user.query';
 import { QUERY_KEY } from '@/app/utils/query/react-query-key';
 import ResultCategoryDetailInfo from '@/app/ui/result/result-category-detail/result-category-detail-info';
@@ -173,4 +180,62 @@ it('상세가 이미 정상이라면 이수학점만 다시 요청한다', async
   expect(fetchCredits).toHaveBeenCalledTimes(1);
   expect(fetchResultCategoryDetailInfo).not.toHaveBeenCalled();
   expect(screen.getByText('9')).toBeInTheDocument();
+});
+
+it.each(['mount', 'focus', 'reconnect'])(
+  '학점이 지연되는 동안 정상 상세가 오래돼도 %s에서 재조회하지 않는다',
+  async (event) => {
+    const detail = { totalCredit: 12, takenCredit: 3, detailCategory: [] };
+    const options = { updatedAt: Date.now() - (event === 'mount' ? 61_000 : 0) };
+    client.setQueryData([QUERY_KEY.CREDIT], busy, options);
+    client.setQueryData([`${QUERY_KEY.CATEGORY}/COMMON_CULTURE`], detail, options);
+    jest.mocked(fetchResultCategoryDetailInfo).mockResolvedValue(detail);
+    render(
+      <QueryClientProvider client={client}>
+        <UserInfoContent data={student} category="COMMON_CULTURE" />
+      </QueryClientProvider>,
+    );
+    try {
+      await advance(61_000);
+      act(() => {
+        if (event === 'focus') {
+          focusManager.setFocused(false);
+          focusManager.setFocused(true);
+        } else if (event === 'reconnect') {
+          onlineManager.setOnline(false);
+          onlineManager.setOnline(true);
+        }
+      });
+      await advance(20);
+      expect(screen.getByRole('status')).toHaveTextContent('이수학점 조회가 잠시 지연');
+      expect(fetchCredits).not.toHaveBeenCalled();
+      expect(fetchResultCategoryDetailInfo).not.toHaveBeenCalled();
+    } finally {
+      focusManager.setFocused(undefined);
+      onlineManager.setOnline(true);
+    }
+  },
+);
+
+it('학점이 정상이면 만료된 상세는 탭 복귀 시 다시 조회한다', async () => {
+  const detail = { totalCredit: 12, takenCredit: 3, detailCategory: [] };
+  client.setQueryData([QUERY_KEY.CREDIT], credits);
+  client.setQueryData([`${QUERY_KEY.CATEGORY}/COMMON_CULTURE`], detail);
+  jest.mocked(fetchResultCategoryDetailInfo).mockResolvedValue(detail);
+  render(
+    <QueryClientProvider client={client}>
+      <ResultCategoryDetailInfo category="COMMON_CULTURE" categories={credits} />
+    </QueryClientProvider>,
+  );
+  try {
+    await advance(61_000);
+    act(() => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+    await advance(20);
+    expect(fetchResultCategoryDetailInfo).toHaveBeenCalledTimes(1);
+  } finally {
+    focusManager.setFocused(undefined);
+  }
 });
